@@ -1,0 +1,26 @@
+name: 'mimic_iv_analytics'
+version: '1.0.0'
+
+profile: 'mimic_iv_analytics'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:         # directories to be removed by `dbt clean`
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  mimic_iv_analytics:
+    +schema: seed
+  
+
+
+models:
+  mimic_iv_analytics:
+    staging:
+      +materialized: view

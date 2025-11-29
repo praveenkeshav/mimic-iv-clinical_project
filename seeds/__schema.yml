@@ -1,0 +1,6 @@
+seeds:
+  - name: lab_loinc
+    description: LOINC codes for laboratory tests
+  - name: lab_items
+    description: Laboratory item codes and descriptions  
+
