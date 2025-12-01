@@ -1,0 +1,175 @@
+version: 2
+
+semantic_models:
+
+  - name: admissions
+    model: ref('fct_admissions')
+    description: Admission-level grain with readmission flags
+    defaults:
+      agg_time_dimension: admit_datetime
+
+    dimensions:
+      - name: admit_datetime
+        description: Admission date at day grain.
+        type: time
+        expr: admit_datetime
+        type_params:
+          time_granularity: day
+
+      - name: discharge_datetime
+        description: Discharge date at day grain.
+        type: time
+        expr: discharge_datetime
+        type_params:
+          time_granularity: day
+
+      - name: next_admit_time
+        description: Next admission date at day grain.
+        type: time
+        expr: next_admit_datetime
+        type_params:
+          time_granularity: day
+
+      - name: insurance
+        description: Insurance provider used for billing.
+        type: categorical
+
+      - name: admission_type
+        description: Type of admission (emergency, elective, etc).
+        type: categorical
+
+      - name: drg_code
+        description: DRG classification code for the encounter.
+        type: categorical
+
+      - name: drg_description
+        description: Text description of the DRG code.
+        type: categorical
+
+      - name: is_unplanned
+        description: Indicates if the admission was unplanned.
+        type: categorical
+
+      - name: is_alive_discharge
+        description: Indicates if the patient was discharged alive.
+        type: categorical
+
+      - name: next_hadm_id
+        description: HADM_ID of the next encounter if any.
+        type: categorical
+
+      - name: next_is_unplanned
+        description: Unplanned flag for the next encounter.
+        type: categorical
+
+    entities:
+      - name: admission
+        description: Unique hospital admission encounter.
+        type: primary
+        expr: hadm_id
+
+      - name: patient
+        description: Patient associated to the admission.
+        type: foreign
+        expr: subject_id
+
+    measures:
+      - name: admission_count
+        description: Total number of admissions.
+        agg: count
+        expr: hadm_id
+
+      - name: readmission_7d_count
+        description: Admissions that have a 7-day readmission.
+        agg: sum
+        expr: readmit_7d
+
+      - name: readmission_30d_count
+        description: Admissions that have a 30-day readmission.
+        agg: sum
+        expr: readmit_30d
+
+      - name: readmission_30d_unplanned_count
+        description: Admissions that have an unplanned 30-day readmission.
+        agg: sum
+        expr: readmit_30d_unplanned
+
+      - name: alive_discharge_count
+        description: Count of admissions discharged alive.
+        agg: sum
+        expr: is_alive_discharge
+
+      - name: unplanned_admission_count
+        description: Count of admissions flagged as unplanned.
+        agg: sum
+        expr: is_unplanned
+
+      - name: los_days
+        description: Length of stay in days.
+        agg: average
+        expr: los_days
+
+      - name: days_to_readmit
+        description: Days between discharge and next admission.
+        agg: average
+        expr: days_to_readmit
+
+metrics:
+
+  - name: admissions
+    description: Count of all admissions.
+    type: simple
+    label: Admissions
+    type_params:
+      measure: admission_count
+
+  - name: readmissions_7d
+    description: Count of admissions with a 7 day readmission.
+    type: simple
+    label: 7 Day Readmissions
+    type_params:
+      measure: readmission_7d_count
+
+  - name: readmissions_30d
+    description: Count of admissions with a 30 day readmission.
+    type: simple
+    label: 30 Day Readmissions
+    type_params:
+      measure: readmission_30d_count
+
+  - name: readmissions_30d_unplanned
+    description: Count of admissions with an unplanned 30 day readmission.
+    type: simple
+    label: Unplanned 30 Day Readmissions
+    type_params:
+      measure: readmission_30d_unplanned_count
+
+  - name: alive_discharges
+    description: Count of admissions where the patient was discharged alive.
+    type: simple
+    label: Alive Discharges
+    type_params:
+      measure: alive_discharge_count
+
+  - name: unplanned_admissions
+    description: Count of admissions flagged as unplanned.
+    type: simple
+    label: Unplanned Admissions
+    type_params:
+      measure: unplanned_admission_count
+
+  - name: avg_los_days_metric
+    description: Average length of stay in days.
+    type: simple
+    label: Average LOS Days
+    type_params:
+      measure: los_days
+
+  - name: avg_days_to_readmission
+    description: Average days between discharge and next admission.
+    type: simple
+    label: Avg Days To Readmission
+    type_params:
+      measure: days_to_readmit
+        
+        
