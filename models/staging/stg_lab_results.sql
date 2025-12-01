@@ -98,7 +98,7 @@ final as (
             else 'Other'
         end as clinical_domain,
 
-        'raw.clinical.lab_results, seeds.lab_loinc' as source_tables,
+        'mimic_core.lab_results, seeds.lab_loinc' as source_tables,
         current_timestamp as dbt_loaded_at
 
     from labs_cleaned_values

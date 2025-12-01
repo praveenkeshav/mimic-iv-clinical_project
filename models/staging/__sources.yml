@@ -11,4 +11,12 @@ sources:
       - name: admissions
         description: Inpatient admissions for patients in the Patient 360 project.
       - name: lab_results
-        description: Laboratory test results for patients in the Patient 360 project.  
+        description: Laboratory test results for patients in the Patient 360 project.
+      - name: admission_drgs
+        description: Diagnosis-Related Group (DRG) information for inpatient admissions.
+      - name: patient_transfers
+        description: Records of patient transfers between different care settings.
+      - name: admission_diagnoses
+        description: Diagnoses recorded at the time of patient admission.
+      - name: admission_procedures
+        description: Procedures performed during patient admissions.    
