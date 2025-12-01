@@ -1,0 +1,241 @@
+version: 2
+
+semantic_models:
+
+  - name: lab_abnormal_flags
+    model: ref('fct_lab_abnormal_flags')
+    description: Admission-level lab abnormality flags and counts by patient and encounter.
+    defaults:
+      agg_time_dimension: admission_date
+
+    dimensions:
+      - name: admission_date
+        description: Admission date at day grain.
+        type: time
+        expr: admission_date
+        type_params:
+          time_granularity: day
+
+      - name: discharge_date
+        description: Discharge date at day grain.
+        type: time
+        expr: discharge_datetime
+        type_params:
+          time_granularity: day
+
+      - name: gender
+        description: Patient gender at time of admission.
+        type: categorical
+
+      - name: admission_location
+        description: Location the patient was admitted from (ED, transfer, etc).
+        type: categorical
+
+      - name: subject_id
+        description: De-identified patient identifier from MIMIC-IV.
+        type: categorical
+
+    entities:
+      - name: admission
+        description: Unique hospital admission encounter.
+        type: primary
+        expr: hadm_id
+
+      - name: patient
+        description: Patient associated to the admission (MIMIC subject).
+        type: foreign
+        expr: subject_id
+
+      - name: patient_dim
+        description: Dimension-level surrogate key for the patient.
+        type: foreign
+        expr: patient_sk
+
+    measures:
+      - name: lab_admission_count
+        description: Total number of admissions in the lab abnormality fact.
+        agg: count
+        expr: hadm_id
+
+      - name: total_lab_tests
+        description: Total number of lab tests performed during admissions.
+        agg: sum
+        expr: total_lab_tests
+
+      - name: abnormal_lab_tests
+        description: Total number of abnormal lab results across admissions.
+        agg: sum
+        expr: count_abnormal_labs
+
+      - name: pct_abnormal_labs
+        description: Percentage of abnormal labs per admission (averaged across admissions).
+        agg: average
+        expr: pct_abnormal_labs
+
+      - name: admission_with_any_abnormal_lab_count
+        description: Count of admissions with at least one abnormal lab.
+        agg: sum
+        expr: case when has_any_abnormal_lab then 1 else 0 end
+
+      - name: admission_with_hba1c_over_9_count
+        description: Count of admissions where HbA1c was > 9% at any time.
+        agg: sum
+        expr: case when has_any_hba1c_over_9 then 1 else 0 end
+
+      - name: admission_with_egfr_under_30_count
+        description: Count of admissions where eGFR was < 30 (severe CKD) at any time.
+        agg: sum
+        expr: case when has_egfr_under_30 then 1 else 0 end
+
+      - name: admission_with_hypoglycemia_count
+        description: Count of admissions with critical hypoglycemia (glucose < 54 mg/dL).
+        agg: sum
+        expr: case when has_hypoglycemia then 1 else 0 end
+
+      - name: admission_with_hyperkalemia_count
+        description: Count of admissions with critical hyperkalemia (K ≥ 6.0 mmol/L).
+        agg: sum
+        expr: case when has_hyperkalemia then 1 else 0 end
+
+      - name: avg_patient_age
+        description: Average anchor age of patients at admission.
+        agg: average
+        expr: patient_age  
+
+metrics:
+
+  - name: lab_admissions
+    description: Count of admissions present in the lab abnormality fact.
+    type: simple
+    label: Lab Admissions
+    type_params:
+     measure: lab_admission_count
+
+  - name: lab_total_tests
+    description: Total number of lab tests performed during admissions.
+    type: simple
+    label: Total Lab Tests
+    type_params:
+      measure: total_lab_tests
+
+  - name: lab_abnormal_tests
+    description: Total number of abnormal lab test results during admissions.
+    type: simple
+    label: Abnormal Lab Tests
+    type_params:
+      measure: abnormal_lab_tests
+
+  - name: admissions_with_any_abnormal_lab
+    description: Count of admissions with at least one abnormal lab.
+    type: simple
+    label: Admissions with Any Abnormal Lab
+    type_params:
+      measure: admission_with_any_abnormal_lab_count
+
+  - name: admissions_with_hba1c_over_9
+    description: Count of admissions where HbA1c was > 9% during the stay.
+    type: simple
+    label: Admissions with HbA1c > 9%
+    type_params:
+      measure: admission_with_hba1c_over_9_count
+
+  - name: admissions_with_egfr_under_30
+    description: Count of admissions where eGFR was < 30 (severe CKD).
+    type: simple
+    label: Admissions with eGFR < 30
+    type_params:
+      measure: admission_with_egfr_under_30_count
+
+  - name: admissions_with_hypoglycemia
+    description: Count of admissions with critical hypoglycemia (glucose < 54 mg/dL).
+    type: simple
+    label: Admissions with Hypoglycemia
+    type_params:
+      measure: admission_with_hypoglycemia_count
+
+  - name: admissions_with_hyperkalemia
+    description: Count of admissions with critical hyperkalemia (K ≥ 6.0 mmol/L).
+    type: simple
+    label: Admissions with Hyperkalemia
+    type_params:
+      measure: admission_with_hyperkalemia_count
+
+  - name: lab_abnormal_test_rate
+    description: Fraction of lab tests that are abnormal.
+    type: ratio
+    label: Abnormal Lab Test Rate
+    type_params:
+      numerator: lab_abnormal_tests
+      denominator: lab_total_tests
+
+  - name: pct_admissions_with_any_abnormal_lab
+    description: Percentage of admissions with at least one abnormal lab.
+    type: ratio
+    label: Percentage admissions with Any Abnormal Lab
+    type_params:
+      numerator: admissions_with_any_abnormal_lab
+      denominator: lab_admissions
+
+  - name: pct_admissions_with_hba1c_over_9
+    description: Percentage of admissions where HbA1c was > 9% during the stay.
+    type: ratio
+    label: Percentage admissions with HbA1c > 9%
+    type_params:
+      numerator: admissions_with_hba1c_over_9
+      denominator: lab_admissions
+
+  - name: pct_admissions_with_egfr_under_30
+    description: Percentage of admissions where eGFR was < 30 (severe CKD).
+    type: ratio
+    label: Percentage admissions with eGFR < 30
+    type_params:
+      numerator: admissions_with_egfr_under_30
+      denominator: lab_admissions
+
+  - name: pct_admissions_with_hypoglycemia
+    description: Percentage of admissions with critical hypoglycemia (glucose < 54 mg/dL).
+    type: ratio
+    label: Percentage admissions with Hypoglycemia
+    type_params:
+      numerator: admissions_with_hypoglycemia
+      denominator: lab_admissions
+
+  - name: pct_admissions_with_hyperkalemia
+    description: Percentage of admissions with critical hyperkalemia (K ≥ 6.0 mmol/L).
+    type: ratio
+    label: Percentage admissions with Hyperkalemia
+    type_params:
+      numerator: admissions_with_hyperkalemia
+      denominator: lab_admissions
+
+  - name: lab_high_risk_admission_score
+    description: Composite score combining major lab risk signals per admission cohort.
+    type: derived
+    label: Lab High-Risk Admission Score
+    type_params:
+      expr: (any_abnormal + hba1c_poor + egfr_severe + hypo + hyper) / 5
+      metrics:
+        - name: pct_admissions_with_any_abnormal_lab
+          alias: any_abnormal
+        - name: pct_admissions_with_hba1c_over_9
+          alias: hba1c_poor
+        - name: pct_admissions_with_egfr_under_30
+          alias: egfr_severe
+        - name: pct_admissions_with_hypoglycemia
+          alias: hypo
+        - name: pct_admissions_with_hyperkalemia
+          alias: hyper
+
+  - name: lab_metabolic_risk_score
+    description: Composite metric focusing on glycemic control and kidney function.
+    type: derived
+    label: Lab Metabolic Risk Score
+    type_params:
+      expr: (hba1c_poor + egfr_severe + hypo) / 3
+      metrics:
+        - name: pct_admissions_with_hba1c_over_9
+          alias: hba1c_poor
+        - name: pct_admissions_with_egfr_under_30
+          alias: egfr_severe
+        - name: pct_admissions_with_hypoglycemia
+          alias: hypo
